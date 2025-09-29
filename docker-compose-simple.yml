@@ -1,0 +1,46 @@
+services:
+  # WordPress服务 (使用官方镜像)
+  wordpress:
+    image: wordpress:6.3-apache
+    container_name: manufacturer_wordpress
+    restart: unless-stopped
+    ports:
+      - "8080:80"  # 使用8080端口
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: root
+      WORDPRESS_DB_PASSWORD: rootpassword
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DEBUG: 1
+    volumes:
+      # 将当前主题目录挂载到WordPress主题目录
+      - ./:/var/www/html/wp-content/themes/manufacturer
+      # WordPress数据持久化
+      - wp_data:/var/www/html
+    depends_on:
+      - db
+    networks:
+      - wp_network
+
+  # 数据库服务 (使用MariaDB，更好的ARM64支持)
+  db:
+    image: mariadb:10.6
+    container_name: manufacturer_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: wordpress
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - wp_network
+
+volumes:
+  wp_data:
+  db_data:
+
+networks:
+  wp_network:
+    driver: bridge
